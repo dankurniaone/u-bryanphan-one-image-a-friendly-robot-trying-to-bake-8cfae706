@@ -1,129 +1,128 @@
-"""Render entry.png: a flour-dusted robot presenting a lopsided loaf.
+"""Draw the entry image: a tiny flour robot hugging a giant lopsided loaf.
 
-Disclosed program-drawn picture. Rendered at 2x, downscaled for clean
-edges, composed so robot plus loaf fill most of the frame and the lean of
-the loaf reads at thumbnail size.
+Program-drawn with Pillow, disclosed as such in the README. Rendered at
+twice size and downscaled so edges stay smooth at 1024x1024.
 """
-
-import random
-from pathlib import Path
-
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 S = 2
 W = 1024 * S
+img = Image.new("RGB", (W, W), (250, 231, 199))
+d = ImageDraw.Draw(img, "RGBA")
 
 
-def b(box):
-    return [v * S for v in box]
+def box(x0, y0, x1, y1):
+    return [x0 * S, y0 * S, x1 * S, y1 * S]
 
 
-def pt(x, y):
-    return (x * S, y * S)
+def pts(seq):
+    return [(x * S, y * S) for x, y in seq]
 
 
-def loaf_layer():
-    """The loaf on its own layer so it can lean as one piece."""
-    layer = Image.new("RGBA", (760 * S, 420 * S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    # big domed body, one end sagging lower than the other
-    d.ellipse(b([30, 90, 730, 400]), fill=(196, 122, 58, 255))
-    d.ellipse(b([30, 60, 640, 360]), fill=(222, 152, 78, 255))
-    d.ellipse(b([90, 84, 520, 300]), fill=(238, 178, 104, 255))
-    # pale scored slashes across the crust
-    for x in (180, 320, 460):
-        d.arc(b([x - 70, 120, x + 90, 300]), 200, 330,
-              fill=(250, 230, 196, 255), width=20 * S)
-    # flour dusting on top
-    rng = random.Random(11)
-    for _ in range(60):
-        x, y = rng.uniform(90, 620), rng.uniform(80, 220)
-        r = rng.uniform(4, 14)
-        d.ellipse(b([x - r, y - r / 2, x + r, y + r / 2]),
-                  fill=(255, 250, 238, 170))
-    # drooping end blob
-    d.ellipse(b([600, 220, 750, 410]), fill=(206, 134, 66, 255))
-    d.ellipse(b([624, 238, 726, 380]), fill=(228, 162, 88, 255))
-    return layer.rotate(-13, resample=Image.BICUBIC, expand=True)
+# warm wall and floor
+for i in range(720):
+    t = i / 720
+    d.line([(0, i * S), (W, i * S)],
+           fill=(int(252 - 14 * t), int(236 - 30 * t), int(205 - 42 * t)))
+d.rectangle(box(0, 720, 1024, 1024), fill=(196, 128, 78))
+d.rectangle(box(0, 720, 1024, 742), fill=(222, 158, 102))
+for x in range(-200, 1200, 180):
+    d.line(pts([(x, 1024), (x + 260, 742)]), fill=(178, 112, 64), width=5 * S)
 
+# soft shadow under the loaf
+d.ellipse(box(120, 838, 920, 940), fill=(150, 88, 46, 120))
 
-def main():
-    rng = random.Random(5)
-    img = Image.new("RGB", (W, W), (250, 238, 220))
-    d = ImageDraw.Draw(img, "RGBA")
-    # warm kitchen arch behind him
-    d.rounded_rectangle(b([110, 60, 914, 980]), 220 * S, fill=(246, 214, 178, 255))
-    d.rounded_rectangle(b([160, 110, 864, 980]), 190 * S, fill=(252, 228, 196, 255))
-    # floor and a rug of spilled flour
-    d.rectangle(b([0, 884, 1024, 1024]), fill=(214, 164, 122, 255))
-    d.ellipse(b([170, 872, 860, 1000]), fill=(255, 250, 240, 255))
-    d.ellipse(b([260, 896, 770, 986]), fill=(255, 253, 246, 255))
+# flour footprint trail leading in from the lower left
+for i, (x, y) in enumerate([(70, 955), (150, 920), (225, 945), (300, 905)]):
+    d.ellipse(box(x, y, x + 52, y + 26), fill=(255, 252, 244, 215))
+    d.ellipse(box(x + 34, y - 30, x + 82, y - 6), fill=(255, 252, 244, 190))
 
-    # tray held overhead, loaf leaning on it
-    loaf = loaf_layer()
-    img.paste(loaf, (int(128 * S), int(6 * S)), loaf)
-    d = ImageDraw.Draw(img, "RGBA")
-    d.rounded_rectangle(b([196, 352, 828, 392]), 20 * S, fill=(150, 156, 168, 255))
-    d.rounded_rectangle(b([196, 352, 828, 370]), 9 * S, fill=(196, 202, 214, 255))
+# robot arms behind the loaf, reaching around both sides
+d.line(pts([(430, 470), (215, 560), (185, 650)]), fill=(70, 140, 150), width=64 * S)
+d.line(pts([(640, 460), (830, 545), (855, 640)]), fill=(70, 140, 150), width=64 * S)
 
-    # arms stretched up to the tray
-    metal = (168, 196, 196, 255)
-    dark_metal = (116, 150, 152, 255)
-    d.polygon([pt(368, 660), pt(252, 398), pt(316, 378), pt(420, 624)], fill=metal)
-    d.polygon([pt(656, 660), pt(772, 398), pt(708, 378), pt(604, 624)], fill=metal)
-    d.ellipse(b([226, 356, 306, 424]), fill=dark_metal)   # hands under tray
-    d.ellipse(b([718, 356, 798, 424]), fill=dark_metal)
+# the giant lopsided loaf: a high dome on the left slumping to the right
+crust = (190, 108, 42)
+d.polygon(pts([(95, 620), (120, 430), (230, 300), (400, 235), (560, 300),
+               (760, 420), (905, 560), (925, 730), (840, 860), (220, 875),
+               (110, 790)]), fill=crust)
+d.ellipse(box(95, 330, 925, 885), fill=crust)
+d.ellipse(box(95, 205, 590, 620), fill=crust)           # high left dome
+d.ellipse(box(145, 285, 875, 840), fill=(224, 150, 72))
+d.ellipse(box(145, 250, 560, 595), fill=(234, 166, 88))
+# baked shading low on the loaf
+d.pieslice(box(95, 330, 925, 885), start=15, end=165, fill=(170, 90, 34, 100))
+# flour dusting across the top
+for (x0, y0, x1, y1, a) in [(175, 250, 500, 345, 150), (640, 400, 830, 470, 110),
+                            (210, 420, 400, 490, 75)]:
+    d.ellipse(box(x0, y0, x1, y1), fill=(255, 246, 226, a))
+# the scored slash: one curved pale opening across the high dome
+d.arc(box(185, 300, 560, 620), start=190, end=300, fill=(170, 90, 34), width=46 * S)
+d.arc(box(185, 300, 560, 620), start=190, end=300, fill=(252, 228, 180), width=34 * S)
+d.arc(box(185, 300, 560, 620), start=195, end=295, fill=(255, 242, 210), width=16 * S)
+# two smaller slashes down the slumping right side
+d.arc(box(590, 420, 800, 600), start=195, end=285, fill=(252, 228, 180, 220), width=24 * S)
+d.arc(box(650, 520, 850, 690), start=195, end=285, fill=(252, 228, 180, 200), width=22 * S)
+# soft baked mottling, kept faint so the loaf never reads as a potato
+for (x, y, r) in [(330, 600, 46), (540, 700, 54), (720, 640, 42), (430, 780, 40)]:
+    d.ellipse(box(x - r, y - r // 2, x + r, y + r // 2), fill=(205, 128, 56, 90))
 
-    # body, chest puffed out
-    d.rounded_rectangle(b([348, 612, 676, 908]), 90 * S, fill=metal)
-    d.rounded_rectangle(b([396, 656, 628, 852]), 60 * S, fill=(232, 242, 240, 255))
-    d.ellipse(b([476, 706, 548, 778]), fill=(244, 148, 74, 255))  # chest light
-    d.ellipse(b([496, 722, 528, 754]), fill=(255, 214, 140, 255))
-    # little legs and feet in the flour
-    d.rounded_rectangle(b([404, 884, 478, 946]), 24 * S, fill=dark_metal)
-    d.rounded_rectangle(b([546, 884, 620, 946]), 24 * S, fill=dark_metal)
-    d.ellipse(b([376, 930, 506, 976]), fill=(90, 118, 122, 255))
-    d.ellipse(b([518, 930, 648, 976]), fill=(90, 118, 122, 255))
+# legs and boots in front of the loaf bottom, kicking with the effort
+d.line(pts([(450, 815), (425, 890)]), fill=(70, 140, 150), width=54 * S)
+d.line(pts([(600, 820), (640, 885)]), fill=(70, 140, 150), width=54 * S)
+d.rounded_rectangle(box(340, 872, 470, 938), radius=28 * S, fill=(214, 74, 62))
+d.rounded_rectangle(box(598, 862, 732, 928), radius=28 * S, fill=(214, 74, 62))
+d.rectangle(box(340, 920, 470, 938), fill=(150, 44, 38))
+d.rectangle(box(598, 910, 732, 928), fill=(150, 44, 38))
 
-    # head: round, earnest, eyes fixed on the loaf
-    d.rounded_rectangle(b([312, 392, 712, 660]), 130 * S, fill=(188, 216, 212, 255))
-    d.rounded_rectangle(b([356, 436, 668, 620]), 90 * S, fill=(40, 52, 66, 255))
-    for cx in (452, 572):  # eyes looking up
-        d.ellipse(b([cx - 42, 478, cx + 42, 562]), fill=(255, 255, 255, 255))
-        d.ellipse(b([cx - 20, 476, cx + 20, 524]), fill=(34, 40, 54, 255))
-        d.ellipse(b([cx - 8, 482, cx + 8, 498]), fill=(255, 255, 255, 255))
-    d.arc(b([472, 548, 552, 606]), 20, 160, fill=(255, 214, 140, 255), width=10 * S)
-    d.ellipse(b([386, 552, 446, 592]), fill=(246, 150, 140, 200))
-    d.ellipse(b([578, 552, 638, 592]), fill=(246, 150, 140, 200))
-    # antenna with a warm bulb, ear caps
-    d.line([pt(512, 396), pt(512, 330)], fill=dark_metal, width=12 * S)
-    d.ellipse(b([482, 292, 542, 352]), fill=(255, 196, 84, 255))
-    d.ellipse(b([284, 496, 340, 584]), fill=dark_metal)
-    d.ellipse(b([684, 496, 740, 584]), fill=dark_metal)
+# mitten hands gripping the loaf edges, flour dusted
+for (cx, cy, flip) in [(168, 660, 1), (862, 645, -1)]:
+    d.ellipse(box(cx - 62, cy - 66, cx + 62, cy + 66), fill=(240, 246, 246))
+    d.ellipse(box(cx - 62, cy - 66, cx + 62, cy + 66), outline=(70, 140, 150), width=11 * S)
+    for dy in (-38, 0, 38):
+        d.arc(box(cx - 55, cy + dy - 26, cx + 55, cy + dy + 26),
+              start=300 if flip > 0 else 120, end=60 if flip > 0 else 240,
+              fill=(70, 140, 150), width=9 * S)
+    d.ellipse(box(cx - 34, cy - 62, cx + 38, cy - 14), fill=(255, 252, 244, 205))
 
-    # flour everywhere: cap on his head, splotches, a handprint on the belly
-    d.ellipse(b([340, 378, 560, 452]), fill=(255, 252, 244, 255))
-    d.ellipse(b([470, 364, 680, 440]), fill=(255, 252, 244, 235))
-    for _ in range(46):
-        x = rng.uniform(330, 700)
-        y = rng.uniform(420, 900)
-        r = rng.uniform(5, 22)
-        d.ellipse(b([x - r, y - r / 2, x + r, y + r / 2]),
-                  fill=(255, 252, 244, 190))
-    d.ellipse(b([560, 760, 626, 836]), fill=(255, 252, 244, 255))  # palm print
-    for dx in (-28, -9, 10, 29):
-        d.ellipse(b([593 + dx - 9, 716, 593 + dx + 9, 766]),
-                  fill=(255, 252, 244, 255))
-    # flour footprints trailing off
-    for i, (x, y) in enumerate([(300, 958), (228, 978), (700, 962), (782, 982)]):
-        d.ellipse(b([x - 26, y - 13, x + 26, y + 13]),
-                  fill=(255, 252, 244, 220))
+# robot head peeking over the top, proud of the whole thing
+d.line(pts([(540, 235), (540, 165)]), fill=(70, 140, 150), width=16 * S)
+d.ellipse(box(512, 118, 568, 174), fill=(244, 178, 60))
+d.ellipse(box(512, 118, 568, 174), outline=(180, 120, 30), width=7 * S)
+# ears
+d.rounded_rectangle(box(368, 300, 420, 385), radius=20 * S, fill=(70, 140, 150))
+d.rounded_rectangle(box(662, 300, 714, 385), radius=20 * S, fill=(70, 140, 150))
+# head shell
+d.rounded_rectangle(box(405, 215, 678, 470), radius=105 * S, fill=(240, 246, 246))
+d.rounded_rectangle(box(405, 215, 678, 470), radius=105 * S,
+                    outline=(70, 140, 150), width=13 * S)
+# flour cap dusted over one side of the head
+d.pieslice(box(405, 190, 640, 400), start=180, end=300, fill=(255, 252, 244, 235))
+d.ellipse(box(430, 215, 585, 300), fill=(255, 252, 244, 220))
+# face screen
+d.rounded_rectangle(box(445, 275, 640, 430), radius=70 * S, fill=(38, 58, 72))
+# big proud eyes looking up at the loaf top
+for cx in (500, 588):
+    d.ellipse(box(cx - 34, 305, cx + 34, 385), fill=(255, 255, 255))
+    d.ellipse(box(cx - 15, 300, cx + 17, 348), fill=(30, 40, 52))
+    d.ellipse(box(cx - 6, 306, cx + 8, 322), fill=(255, 255, 255))
+# raised happy brows
+d.arc(box(458, 282, 542, 340), start=200, end=330, fill=(140, 220, 225), width=11 * S)
+d.arc(box(546, 282, 630, 340), start=200, end=330, fill=(140, 220, 225), width=11 * S)
+# open proud smile
+d.pieslice(box(512, 368, 576, 432), start=0, end=180, fill=(255, 214, 170))
+d.arc(box(512, 368, 576, 432), start=0, end=180, fill=(140, 220, 225), width=8 * S)
+# rosy cheeks, one with a flour handprint smudge
+d.ellipse(box(452, 385, 502, 420), fill=(244, 150, 140, 190))
+d.ellipse(box(584, 385, 634, 420), fill=(244, 150, 140, 190))
+d.ellipse(box(596, 378, 646, 418), fill=(255, 252, 244, 170))
 
-    soft = img.filter(ImageFilter.GaussianBlur(0.6 * S))
-    out = Path(__file__).resolve().parent / "entry.png"
-    soft.resize((1024, 1024), Image.LANCZOS).save(out, optimize=True)
-    print(out, out.stat().st_size)
+# a few sparkles of pride
+for (x, y, r) in [(150, 180, 26), (880, 210, 30), (810, 110, 20), (250, 95, 18)]:
+    d.polygon(pts([(x, y - r), (x + r // 4, y - r // 4), (x + r, y),
+                   (x + r // 4, y + r // 4), (x, y + r), (x - r // 4, y + r // 4),
+                   (x - r, y), (x - r // 4, y - r // 4)]), fill=(244, 178, 60))
 
-
-if __name__ == "__main__":
-    main()
+img = img.resize((1024, 1024), Image.LANCZOS)
+img.save("entry.png", optimize=True)
+print("entry.png written")
